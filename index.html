@@ -1,0 +1,345 @@
+<!-- Chosen Palette: Warm Neutral and Teal Accents (Neutral-50/800, Teal-500) -->
+<!-- Application Structure Plan: Dashboard with vertical sidebar navigation (left) and horizontal day-selector tabs (top-center). The main content is split into three thematic sections: 1. Overview/Time Balance Chart, 2. Key Activity Blocks (static list), and 3. Dynamic Daily Schedule (tabs). This structure was chosen for usability because it guides the user from the strategic 'why' (Time Balance & Blocks) to the tactical 'what' (Daily Schedule) using simple clicks, prioritizing the most complex data (daily tasks) via easily navigable tabs. -->
+<!-- Visualization & Content Choices: Summary: Report Info -> Goal -> Viz/Presentation Method -> Interaction -> Justification -> Library/Method - Confirming NO SVG/Mermaid, supporting the DESIGNED structure.
+1. Time Allocation Data -> Visualize time balance -> Donut Chart -> Tooltip hover -> Visually reinforces the strategic split between BD and Recruitment time -> Chart.js/Canvas.
+2. Detailed Daily Schedule -> Allow daily execution view -> Dynamic HTML Table with Day Tabs -> Clicking Day Tab updates the table content -> The most efficient way to present structured hourly data and switch between the 5 workdays for execution -> HTML Table + Vanilla JS.
+3. Activity Block Goals & Metrics -> Highlight KPIs -> Prominent Key Metric Cards/List -> Static display -> Reinforces the focus on input/activity over output -> HTML/Tailwind.
+-->
+<!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Freelance Recruiter Activity Plan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        /* Chart container styling for responsiveness and constraint */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px; /* Max size on large screens */
+            height: 300px; /* Fixed height for consistency */
+            margin-left: auto;
+            margin-right: auto;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        .scrollable-content {
+            height: calc(100vh - 80px); /* Adjust based on header height */
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body class="bg-neutral-50 text-gray-800">
+
+    <!-- Header / Navigation -->
+    <header class="bg-white shadow-md sticky top-0 z-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex justify-between items-center">
+            <h1 class="text-2xl font-extrabold text-teal-600 tracking-tight">Activity-Focused Planner</h1>
+            <span class="text-sm font-medium text-gray-500 hidden md:block">Freelance Recruiter Dashboard</span>
+        </div>
+    </header>
+
+    <div id="app" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-12">
+
+        <!-- Initial Introduction -->
+        <div id="intro-section" class="mb-8 p-6 bg-white shadow-lg rounded-lg">
+            <h2 class="text-xl font-semibold text-gray-700 mb-3">Welcome to your Execution Plan</h2>
+            <p class="text-gray-600">
+                This dashboard translates your plan into three explorative sections: the **Time Balance** (the strategy), the **Key Activity Blocks** (the core goals), and the **Dynamic Daily Schedule** (the execution). The design emphasizes focusing on input metrics—the activities you control—to ensure every day feels productive and avoids the frustration of waiting for results.
+            </p>
+        </div>
+
+        <!-- Main Content Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+            <!-- Left Column: Strategy & Overview -->
+            <div class="lg:col-span-1 space-y-8">
+
+                <!-- 1. Time Allocation Visualization -->
+                <div class="bg-white p-6 shadow-lg rounded-lg">
+                    <h3 class="text-lg font-bold text-gray-700 mb-4 border-b pb-2 border-gray-100">Weekly Time Balance (Strategy)</h3>
+                    <p class="text-sm text-gray-500 mb-4">This chart visually confirms the strategic distribution of your time across the week, ensuring you're protecting crucial Business Development (BD) hours.</p>
+                    <div class="chart-container">
+                        <canvas id="timeAllocationChart"></canvas>
+                    </div>
+                    <div class="mt-4 text-xs text-center text-gray-500">Total planned work hours: 22.5 hours BD, 15 hours R, 7.5 hours Admin/Dev.</div>
+                </div>
+
+                <!-- 2. Key Activity Blocks -->
+                <div class="bg-white p-6 shadow-lg rounded-lg">
+                    <h3 class="text-lg font-bold text-gray-700 mb-4 border-b pb-2 border-gray-100">Core Input Metrics</h3>
+                    <p class="text-sm text-gray-500 mb-4">Focus on these metrics daily—they are your inputs, and the only things you fully control.</p>
+                    <div id="activity-blocks-list" class="space-y-4">
+                        <!-- Content generated by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Execution (Dynamic Daily Schedule) -->
+            <div class="lg:col-span-2">
+                <div class="bg-white p-6 shadow-lg rounded-lg">
+                    <h3 class="text-xl font-bold text-gray-700 mb-4 border-b pb-2 border-gray-100">Dynamic Daily Schedule</h3>
+                    <p class="text-sm text-gray-500 mb-4">Use the tabs below to view your hourly execution plan. The color coding helps you prioritize: <span class="text-teal-500 font-semibold">BD (Business Development)</span>, <span class="text-indigo-500 font-semibold">R (Recruitment)</span>, and <span class="text-gray-500 font-semibold">Admin/Dev</span>.</p>
+
+                    <!-- Day Selector Tabs -->
+                    <div id="day-tabs" class="flex flex-wrap gap-2 mb-6">
+                        <!-- Tabs generated by JS -->
+                    </div>
+
+                    <!-- Daily Schedule Table -->
+                    <div id="daily-schedule-content">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/4">Time</th>
+                                    <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-3/4">Activity</th>
+                                </tr>
+                            </thead>
+                            <tbody id="schedule-body" class="bg-white divide-y divide-gray-200">
+                                <!-- Schedule content dynamically inserted here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const DATA = {
+            activities: [
+                { block: 'BD Outreach Power Hour', time: '90 minutes', goal: 'The most crucial time for future growth. Dedicate 100% focus to outbound efforts.', metric: 'New Contacts Reached (Email/LinkedIn/Cold Call)', color: 'teal' },
+                { block: 'Active Sourcing Slot', time: '120 minutes', goal: 'Deep work on open roles. Volume sourcing and initial outreach.', metric: 'New Qualified Candidates Sourced', color: 'indigo' },
+                { block: 'Daily Review & Prep', time: '30 minutes', goal: 'Crucial for mindset. Log your activity inputs and celebrate the effort.', metric: 'Total BD Contacts + Total Candidates Sourced', color: 'gray' },
+            ],
+            schedule: {
+                'Monday': [
+                    { time: '9:00 - 9:30 AM', activity: 'Prep: Review pipeline. Define Top 3 Input Goals for the day (e.g., 20 BD emails, 15 candidates).', type: 'gray' },
+                    { time: '9:30 - 11:00 AM', activity: 'BD Strategy: Target List Building. Identify 10-15 new prospect companies/contacts. Write 5 customized cold outreach templates.', type: 'teal' },
+                    { time: '11:00 AM - 12:30 PM', activity: 'BD Outreach Power Hour: Send 15-20 customized cold emails/InMails. Do 5-7 cold calls.', type: 'teal' },
+                    { time: '12:30 - 1:30 PM', activity: 'LUNCH & BREAK', type: 'gray' },
+                    { time: '1:30 - 3:30 PM', activity: 'Active Sourcing Slot: Focus on the most urgent collaborator role. Find 15+ new profiles.', type: 'indigo' },
+                    { time: '3:30 - 4:30 PM', activity: 'Candidate Screening/Calls: Conduct 2-3 scheduled initial screens/calls for open roles.', type: 'indigo' },
+                    { time: '4:30 - 5:00 PM', activity: 'BD Follow-Up Admin: Reply to any hot inbound BD leads. Log all BD activity from the Power Hour into your tracking system.', type: 'teal' },
+                    { time: '5:00 - 5:30 PM', activity: 'Daily Review & Prep: Log all daily inputs. Plan Tuesday\'s Top 3 tasks. Done for the day!', type: 'gray' }
+                ],
+                'Tuesday': [
+                    { time: '9:00 - 9:30 AM', activity: 'Prep: Review candidate pipelines. Define Top 3 Input Goals.', type: 'gray' },
+                    { time: '9:30 - 11:00 AM', activity: 'Recruitment Screening: Deep dive on candidate profiles from yesterday\'s sourcing. Schedule 3 new screens.', type: 'indigo' },
+                    { time: '11:00 AM - 12:30 PM', activity: 'Follow-Up & BD Admin: Reply to all BD messages received (max 60 min). Send reminder emails for collaborator interviews.', type: 'teal' },
+                    { time: '12:30 - 1:30 PM', activity: 'LUNCH & BREAK', type: 'gray' },
+                    { time: '1:30 - 3:30 PM', activity: 'Active Sourcing Slot: Work on the second priority collaborator role. Send connection requests and customized messages.', type: 'indigo' },
+                    { time: '3:30 - 4:30 PM', activity: 'Candidate Screening/Calls: Conduct 2-3 scheduled initial screens/calls for open roles.', type: 'indigo' },
+                    { time: '4:30 - 5:00 PM', activity: 'BD Follow-Up Admin: Schedule next week\'s BD outreach sequence.', type: 'teal' },
+                    { time: '5:00 - 5:30 PM', activity: 'Daily Review & Prep: Log all daily inputs. Plan Wednesday\'s Top 3 tasks. Done for the day!', type: 'gray' }
+                ],
+                'Wednesday': [
+                    { time: '9:00 - 9:30 AM', activity: 'Prep: Quick wins & email cleanup. Define Top 3 Input Goals.', type: 'gray' },
+                    { time: '9:30 - 11:00 AM', activity: 'Professional Development: 90 min of skill training (e.g., market research, negotiation tactics, niche learning).', type: 'gray' },
+                    { time: '11:00 AM - 12:30 PM', activity: 'BD Outreach Power Hour: Focus on sending personalized follow-ups to contacts from Monday.', type: 'teal' },
+                    { time: '12:30 - 1:30 PM', activity: 'LUNCH & BREAK', type: 'gray' },
+                    { time: '1:30 - 3:30 PM', activity: 'Active Sourcing Slot: Clean up candidate data. Log notes and update collaborator on pipelines.', type: 'indigo' },
+                    { time: '3:30 - 4:30 PM', activity: 'Discovery Call/Meeting: (Attempt to book this time with a potential new client from BD efforts). If none, focus on advanced sourcing techniques.', type: 'teal' },
+                    { time: '4:30 - 5:00 PM', activity: 'BD Follow-Up Admin: Log calls/outreach. Prepare follow-up templates for Friday/Monday.', type: 'teal' },
+                    { time: '5:00 - 5:30 PM', activity: 'Daily Review & Prep: Log all daily inputs. Plan Thursday\'s Top 3 tasks. Done for the day!', type: 'gray' }
+                ],
+                'Thursday': [
+                    { time: '9:00 - 9:30 AM', activity: 'Prep: BD follow-up list creation. Define Top 3 Input Goals.', type: 'gray' },
+                    { time: '9:30 - 11:00 AM', activity: 'BD Content Creation: Write one valuable LinkedIn post or newsletter article to establish expertise.', type: 'teal' },
+                    { time: '11:00 AM - 12:30 PM', activity: 'BD Outreach Power Hour: Send new outreach and close the loop on replies. Focus on securing one exploratory call.', type: 'teal' },
+                    { time: '12:30 - 1:30 PM', activity: 'LUNCH & BREAK', type: 'gray' },
+                    { time: '1:30 - 3:30 PM', activity: 'Active Sourcing Slot: Final push for candidates on all roles. Prioritize sending 5 strong submittals to collaborators.', type: 'indigo' },
+                    { time: '3:30 - 4:30 PM', activity: 'Candidate Screening/Calls: Conduct 2-3 scheduled initial screens/calls for open roles. Final confirmation calls for interviews.', type: 'indigo' },
+                    { time: '4:30 - 5:00 PM', activity: 'BD Follow-Up Admin: Prepare "thank you" or "next steps" notes for all BD replies.', type: 'teal' },
+                    { time: '5:00 - 5:30 PM', activity: 'Weekly Snapshot Review: Log all daily inputs. Review the whole week\'s BD and Sourcing totals. Plan Friday\'s Top 3 tasks.', type: 'gray' }
+                ],
+                'Friday': [
+                    { time: '9:00 - 9:30 AM', activity: 'Prep: Empty inbox. Review weekly metrics vs. goals.', type: 'gray' },
+                    { time: '9:30 - 11:00 AM', activity: 'Financial & Legal Admin: Invoicing, expense logging, contract review.', type: 'gray' },
+                    { time: '11:00 AM - 12:30 PM', activity: 'BD Networking/Social: Participate in 3 relevant LinkedIn group discussions. Engage with 5 prospect posts.', type: 'teal' },
+                    { time: '12:30 - 1:30 PM', activity: 'LUNCH & BREAK', type: 'gray' },
+                    { time: '1:30 - 3:30 PM', activity: 'Recruitment Debrief: Final update call/email to collaborators on the week\'s progress.', type: 'indigo' },
+                    { time: '3:30 - 4:30 PM', activity: 'Learning: Review successful BD/Recruitment emails from the week. What worked?', type: 'gray' },
+                    { time: '4:30 - 5:00 PM', activity: 'BD Strategy: Finalize target list for next Monday\'s BD Power Hour.', type: 'teal' },
+                    { time: '5:00 - 5:30 PM', activity: 'Weekly Planning: Plan and schedule all high-priority activities for the following week. Done for the week!', type: 'gray' }
+                ]
+            }
+        };
+
+        let currentDay = 'Monday';
+
+        const colorMap = {
+            'teal': 'bg-teal-500 hover:bg-teal-600 text-white',
+            'indigo': 'bg-indigo-500 hover:bg-indigo-600 text-white',
+            'gray': 'bg-gray-200 hover:bg-gray-300 text-gray-800'
+        };
+
+        const borderColorMap = {
+            'teal': 'border-teal-500',
+            'indigo': 'border-indigo-500',
+            'gray': 'border-gray-400'
+        };
+
+        function calculateTimeAllocation() {
+            const totalMinutes = { 'BD': 0, 'Recruitment': 0, 'Admin/Dev': 0 };
+
+            // Calculate total time per day
+            Object.values(DATA.schedule).forEach(daySchedule => {
+                daySchedule.forEach(task => {
+                    const timeRange = task.time.match(/(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})\s*(AM|PM)?/);
+                    if (!timeRange) return;
+
+                    // Convert to minutes from midnight
+                    const parseTime = (timeStr) => {
+                        let [h, m] = timeStr.split(':').map(Number);
+                        if (timeRange[3] === 'PM' && h !== 12) h += 12;
+                        if (timeRange[3] === 'AM' && h === 12) h = 0;
+                        return h * 60 + m;
+                    };
+
+                    const startTime = parseTime(timeRange[1]);
+                    const endTime = parseTime(timeRange[2]);
+
+                    let duration = endTime - startTime;
+                    if (duration < 0) duration += 24 * 60; // Handle overnight (though not expected here)
+
+                    let category = '';
+                    if (task.activity.includes('BD') || task.activity.includes('Business Development') || task.activity.includes('Follow-Up Admin') || task.activity.includes('Content Creation') || task.activity.includes('Networking')) {
+                        category = 'BD';
+                    } else if (task.activity.includes('Recruitment') || task.activity.includes('Sourcing') || task.activity.includes('Candidate') || task.activity.includes('collaborator')) {
+                        category = 'Recruitment';
+                    } else {
+                        category = 'Admin/Dev';
+                    }
+                    totalMinutes[category] += duration;
+                });
+            });
+            return totalMinutes;
+        }
+
+        function initTimeAllocationChart() {
+            const totalMinutes = calculateTimeAllocation();
+            const total = Object.values(totalMinutes).reduce((a, b) => a + b, 0);
+
+            const data = {
+                labels: ['Business Development', 'Recruitment / Roles', 'Admin & Professional Dev'],
+                datasets: [{
+                    label: 'Minutes Allocated',
+                    data: [totalMinutes.BD, totalMinutes.Recruitment, totalMinutes['Admin/Dev']],
+                    backgroundColor: [
+                        '#14b8a6', // Teal-500
+                        '#6366f1', // Indigo-500
+                        '#9ca3af'  // Gray-400
+                    ],
+                    hoverOffset: 10
+                }]
+            };
+
+            const config = {
+                type: 'doughnut',
+                data: data,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: {
+                                    size: 14
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const value = context.parsed;
+                                    const hours = Math.floor(value / 60);
+                                    const minutes = value % 60;
+                                    return `${context.label}: ${hours}h ${minutes}m (${((value / total) * 100).toFixed(1)}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            };
+            new Chart(document.getElementById('timeAllocationChart'), config);
+        }
+
+        function renderActivityBlocks() {
+            const listContainer = document.getElementById('activity-blocks-list');
+            listContainer.innerHTML = DATA.activities.map(item => `
+                <div class="border-l-4 ${borderColorMap[item.color]} p-4 bg-gray-50 rounded-md">
+                    <p class="text-sm font-semibold text-gray-700">${item.block} (${item.time})</p>
+                    <p class="text-xs text-gray-500 mt-1">${item.goal}</p>
+                    <p class="text-xs font-mono mt-2 p-1 inline-block text-${item.color}-600 bg-${item.color}-100 rounded-sm">
+                        Metric: ${item.metric}
+                    </p>
+                </div>
+            `).join('');
+        }
+
+        function renderDayTabs() {
+            const tabsContainer = document.getElementById('day-tabs');
+            tabsContainer.innerHTML = Object.keys(DATA.schedule).map(day => `
+                <button data-day="${day}" class="day-tab px-4 py-2 text-sm font-medium rounded-full transition duration-150 ease-in-out ${day === currentDay ? 'bg-teal-500 text-white shadow-md' : 'bg-gray-100 text-gray-700 hover:bg-teal-100 hover:text-teal-600'}">
+                    ${day}
+                </button>
+            `).join('');
+
+            tabsContainer.querySelectorAll('.day-tab').forEach(button => {
+                button.addEventListener('click', function() {
+                    currentDay = this.getAttribute('data-day');
+                    updateDailySchedule();
+                });
+            });
+        }
+
+        function updateDailySchedule() {
+            const scheduleBody = document.getElementById('schedule-body');
+            const tabs = document.querySelectorAll('.day-tab');
+
+            // Update Tabs appearance
+            tabs.forEach(tab => {
+                const day = tab.getAttribute('data-day');
+                if (day === currentDay) {
+                    tab.className = 'day-tab px-4 py-2 text-sm font-medium rounded-full transition duration-150 ease-in-out bg-teal-500 text-white shadow-md';
+                } else {
+                    tab.className = 'day-tab px-4 py-2 text-sm font-medium rounded-full transition duration-150 ease-in-out bg-gray-100 text-gray-700 hover:bg-teal-100 hover:text-teal-600';
+                }
+            });
+
+            // Update Schedule Content
+            scheduleBody.innerHTML = DATA.schedule[currentDay].map(task => `
+                <tr class="hover:bg-gray-50">
+                    <td class="px-3 py-3 whitespace-nowrap">
+                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-${task.type}-100 text-${task.type}-800">
+                            ${task.time}
+                        </span>
+                    </td>
+                    <td class="px-3 py-3 text-sm text-gray-700">
+                        ${task.activity}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Initialize Application
+        window.onload = function() {
+            renderActivityBlocks();
+            renderDayTabs();
+            updateDailySchedule();
+            initTimeAllocationChart();
+        };
+
+    </script>
+</body>
+</html>
